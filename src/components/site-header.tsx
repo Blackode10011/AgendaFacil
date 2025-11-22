@@ -1,10 +1,37 @@
+"use client";
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, Landmark } from 'lucide-react';
+import { Menu, Landmark, LogOut, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth, useUser } from '@/firebase';
+import { getAuth } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 
 export function SiteHeader() {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    if (auth) {
+      await auth.signOut();
+      router.push('/');
+    }
+  };
+
+  const getInitials = (name?: string | null) => {
+    if (!name) return 'U';
+    const names = name.split(' ');
+    if (names.length > 1) {
+      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 max-w-screen-2xl items-center">
@@ -22,38 +49,84 @@ export function SiteHeader() {
             >
               Home
             </Link>
-            <Link
-              href="/admin"
-              className="text-foreground/60 transition-colors hover:text-foreground/80"
-            >
-              Admin
-            </Link>
+            {user && (
+                 <Link
+                 href="/admin"
+                 className="text-foreground/60 transition-colors hover:text-foreground/80"
+               >
+                 Admin
+               </Link>
+            )}
           </nav>
         </div>
+
         <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" className="px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden">
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="pr-0">
-              <Link
-                href="/"
-                className="flex items-center"
-              >
-                <Landmark className="h-6 w-6 mr-2 text-primary" />
-                <span className="font-bold font-headline">VisitView</span>
-              </Link>
-              <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
-                <div className="flex flex-col gap-4">
-                  <Link href="/" className="text-foreground">Home</Link>
-                  <Link href="/admin" className="text-foreground/60">Admin</Link>
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
+            <div className="md:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" className="px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0">
+                    <Menu className="h-5 w-5" />
+                    <span className="sr-only">Toggle Menu</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="pr-0">
+                  <Link
+                    href="/"
+                    className="flex items-center"
+                  >
+                    <Landmark className="h-6 w-6 mr-2 text-primary" />
+                    <span className="font-bold font-headline">VisitView</span>
+                  </Link>
+                  <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
+                    <div className="flex flex-col gap-4">
+                      <Link href="/" className="text-foreground">Home</Link>
+                      {user && <Link href="/admin" className="text-foreground/60">Admin</Link>}
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+          
+          <div className="flex items-center gap-4">
+            {!isUserLoading && (
+              user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                       <Avatar className="h-8 w-8">
+                        <AvatarImage src={user.photoURL ?? ''} alt={user.displayName ?? 'User'} />
+                        <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                        <p className="text-xs leading-none text-muted-foreground">
+                          {user.email}
+                        </p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Sair</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <nav className="hidden md:flex gap-2">
+                    <Button asChild variant="ghost">
+                        <Link href="/login">Login</Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href="/register">Registrar</Link>
+                    </Button>
+                </nav>
+              )
+            )}
+          </div>
         </div>
       </div>
     </header>

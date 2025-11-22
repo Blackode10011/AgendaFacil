@@ -1,0 +1,167 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership security model combined with a role-based system for administrators.
+ * A user has full control over their own data tree (profile, appointments, etc.), while administrators have specific elevated privileges,
+ * such as managing the global visit feed. Non-authenticated users have read-only access to public data.
+ *
+ * Data Structure: Data is organized hierarchically under a `/users/{userId}` path for all user-specific information, including nested
+ * subcollections for appointments and companions. A top-level `/visit_feed` collection contains public data, and a separate `/roles_admin`
+ * collection is used exclusively for efficient, existence-based authorization checks for admin users.
+ *
+ * Key Security Decisions:
+ * - User Isolation: Users can only access data within their own `/users/{userId}` path. Listing users from the top-level `/users` collection is explicitly disallowed for privacy.
+ * - Admin Roles: Administrator status is determined by the existence of a document in the `/roles_admin/{userId}` collection. This collection is not readable or writable by any client to prevent discovery or modification of roles.
+ * - Public vs. Private: Publicly readable data (like the visit feed) is stored in a separate top-level collection (`/visit_feed`) from private user data (`/users`). This structural segregation is more secure and performant than filtering a mixed collection.
+ * - Self-Promotion Prevention: Users are explicitly prevented from assigning themselves the `isAdmin` flag when creating or updating their user profile.
+ *
+ * Denormalization for Authorization: To ensure fast and simple rules, authorization data is denormalized. For example, the `userId` is
+ * expected to be stored on each `Appointment` document, allowing rules to validate ownership without costly `get()` calls to parent documents.
+ * The `/roles_admin` collection itself is a form of denormalization, making admin checks a single `exists()` call instead of a document read.
+ *
+ * Structural Segregation: The design separates user-private data (`/users/{userId}`) from globally public data (`/visit_feed`). This clear
+ * separation allows for simple, high-performance rules for listing documents, as list operations on `/visit_feed` can be public without
+ * risking exposure of private information.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------------------
+
+    /**
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Returns true if the authenticated user is an administrator.
+     * Checks for the existence of a document in the admin roles collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * Returns true if a user owns an existing document.
+     * Used for safe update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+    
+    /**
+     * Returns true if an admin is acting on an existing document.
+     * Used for safe update and delete operations by admins.
+     */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    // --------------------------------------------------------------------------------
+    // User Profiles (/users)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to user profile documents. Users can create, read, update, and delete their own profiles. Admins can read any user's profile for administrative purposes.
+     * @path /users/{userId}
+     * @allow (create) A new user with UID 'user_abc' creating their own profile at `/users/user_abc`.
+     * @deny (create) A user with UID 'user_abc' trying to create a profile for 'user_xyz'.
+     * @deny (list) Any user trying to list all documents in the `/users` collection.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId && request.resource.data.isAdmin == false;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id && request.resource.data.isAdmin == resource.data.isAdmin;
+      allow delete: if isExistingOwner(userId);
+
+      // --------------------------------------------------------------------------------
+      // User Appointments (/users/{userId}/appointments)
+      // --------------------------------------------------------------------------------
+
+      /**
+       * @description Secures appointment documents. Only the user who owns the data tree can manage their appointments.
+       * @path /users/{userId}/appointments/{appointmentId}
+       * @allow (create) User 'user_abc' creating an appointment at `/users/user_abc/appointments/appt_123`.
+       * @deny (get) User 'user_xyz' trying to read an appointment at `/users/user_abc/appointments/appt_123`.
+       * @principle Enforces strict ownership for all data within a user's subcollections.
+       */
+      match /appointments/{appointmentId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        // --------------------------------------------------------------------------------
+        // Appointment Companions (/users/{userId}/appointments/{appointmentId}/companions)
+        // --------------------------------------------------------------------------------
+
+        /**
+         * @description Secures companion documents for an appointment. Access is inherited from the parent user.
+         * @path /users/{userId}/appointments/{appointmentId}/companions/{companionId}
+         * @allow (list) User 'user_abc' listing all companions for their own appointment.
+         * @deny (update) User 'user_xyz' trying to update a companion document for 'user_abc'.
+         * @principle Inherits ownership rules from the top-level user document path.
+         */
+        match /companions/{companionId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.appointmentId == appointmentId;
+          allow update: if isExistingOwner(userId) && request.resource.data.appointmentId == resource.data.appointmentId;
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    // --------------------------------------------------------------------------------
+    // Public Visit Feed (/visit_feed)
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Manages the global visit feed. The feed is public for anyone to read, but only administrators can create, update, or delete entries.
+     * @path /visit_feed/{visitFeedId}
+     * @allow (get, list) Any user, signed in or not, can read feed items.
+     * @deny (create) A regular, non-admin user trying to create a new feed item.
+     * @principle Separates public read access from privileged write access using role-based control.
+     */
+    match /visit_feed/{visitFeedId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isExistingAdmin();
+      allow delete: if isExistingAdmin();
+    }
+
+    // --------------------------------------------------------------------------------
+    // Admin Roles (/roles_admin)
+    // --------------------------------------------------------------------------------
+    
+    /**
+     * @description A private collection to manage administrator roles. No client-side access is permitted.
+     * @path /roles_admin/{uid}
+     * @allow (any) No operation is permitted from the client.
+     * @deny (any) Any client request to read or write to this collection will be denied.
+     * @principle This collection is managed by a trusted server environment (e.g., using the Admin SDK) and is used only for `exists()` checks in other rules.
+     */
+    match /roles_admin/{uid} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

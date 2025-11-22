@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the VisitView application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "userName": {
+          "type": "string",
+          "description": "The user's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Flag indicating whether the user is an administrator."
+        },
+        "isTeacher": {
+          "type": "boolean",
+          "description": "Flag indicating whether the user is a teacher."
+        },
+        "school": {
+          "type": "string",
+          "description": "The name of the school for teachers.  Applicable if isTeacher is true."
+        },
+        "classes": {
+          "type": "string",
+          "description": "The list of classes or grades taught by the teacher Applicable if isTeacher is true."
+        },
+        "numAlunos": {
+          "type": "number",
+          "description": "The number of students taught by the teacher. Applicable if isTeacher is true."
+        }
+      },
+      "required": [
+        "id",
+        "userName",
+        "email",
+        "isAdmin"
+      ]
+    },
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents an appointment or scheduled visit.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the appointment entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User who created the appointment. (Relationship: User 1:N Appointment)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The start time of the appointment.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The end time of the appointment.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the appointment (e.g., pending, authorized, cancelled)."
+        },
+        "confirmationId": {
+          "type": "string",
+          "description": "Confirmation ID generated on the day of the visit."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "startTime",
+        "endTime",
+        "status"
+      ]
+    },
+    "VisitFeed": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "VisitFeed",
+      "type": "object",
+      "description": "Represents news and photos related to visits.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the visit feed entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the visit feed item."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the visit feed item."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the image associated with the visit feed item.",
+          "format": "uri"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date the visit feed item was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "imageUrl",
+        "date"
+      ]
+    },
+    "Companion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Companion",
+      "type": "object",
+      "description": "Represents information about a person accompanying a visitor.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the companion entity."
+        },
+        "appointmentId": {
+          "type": "string",
+          "description": "Reference to Appointment. (Relationship: Appointment 1:N Companion)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the companion."
+        },
+        "gender": {
+          "type": "string",
+          "description": "The gender of the companion."
+        },
+        "ageInterval": {
+          "type": "string",
+          "description": "The age interval of the companion (e.g., 0-12, 13-19, 20+)."
+        },
+        "city": {
+          "type": "string",
+          "description": "The city of residence of the companion."
+        }
+      },
+      "required": [
+        "id",
+        "appointmentId",
+        "name",
+        "gender",
+        "ageInterval",
+        "city"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  Uses path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointment data associated with a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "appointmentId",
+              "description": "The unique identifier of the appointment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/appointments/{appointmentId}/companions/{companionId}",
+        "definition": {
+          "entityName": "Companion",
+          "schema": {
+            "$ref": "#/backend/entities/Companion"
+          },
+          "description": "Stores companion data associated with a specific appointment.  Includes denormalized 'appointmentId' and 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "appointmentId",
+              "description": "The unique identifier of the appointment."
+            },
+            {
+              "name": "companionId",
+              "description": "The unique identifier of the companion."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/visit_feed/{visitFeedId}",
+        "definition": {
+          "entityName": "VisitFeed",
+          "schema": {
+            "$ref": "#/backend/entities/VisitFeed"
+          },
+          "description": "Stores global visit feed data.",
+          "params": [
+            {
+              "name": "visitFeedId",
+              "description": "The unique identifier of the visit feed item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{uid}",
+        "definition": {
+          "entityName": "admin",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores the existence of admin roles. Existence-based security.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the VisitView application, focusing on secure user management, appointment scheduling, visit feed, and companion information. The structure emphasizes authorization independence via denormalization and supports the required QAPs using segregation and membership models.\n\n*   **Users:** User data is stored in a dedicated collection (`/users/{userId}`), enabling easy user profile management and authentication. Admin users are managed through the `/roles_admin/{uid}` collection, allowing for simple existence-based role checks in security rules.\n\n*   **Appointments:** Appointments are nested under users (`/users/{userId}/appointments/{appointmentId}`), reflecting the 1:N relationship.  This structure ensures clear ownership and simplifies security rules for accessing a user's appointments.  The `userId` is implicitly denormalized into the `appointment` document.\n\n*   **Companions:** Companion data is stored as a subcollection of Appointments (`/users/{userId}/appointments/{appointmentId}/companions/{companionId}`), maintaining the 1:N relationship. The `appointmentId` and `userId` are implicitly denormalized into each companion document.\n\n*   **VisitFeed:** Visit feed data is stored in the `/visit_feed/{visitFeedId}` collection. This is a globally accessible collection for news and photos related to visits.\n\n*   **Authorization Independence:**  Authorization independence is achieved by avoiding `get()` calls in security rules. Role management is simplified with the `/roles_admin/{uid}` collection. Access to user profiles and appointments relies on path-based ownership, eliminating the need to fetch parent document data. Implicitly, we are denormalizing the `userId` into `appointments` and `companions` documents.\n\n*   **QAPs (Rules Are Not Filters):** The structure is designed to support secure list operations.  The segregation of user data, appointments, and global visit feed enables precise security rules for each collection, preventing the need for filtering data based on user roles or permissions within the rules.\n\nThis design ensures a scalable, secure, and easily debuggable Firestore structure for the VisitView application."
+  }
+}

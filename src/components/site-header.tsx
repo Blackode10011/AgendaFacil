@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -138,6 +139,10 @@ export function SiteHeader() {
                             <DropdownMenuSeparator />
                         </>
                     )}
+                     <DropdownMenuItem onClick={() => router.push('/admin')}>
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Configurações</span>
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleSignOut}>
                       <LogOut className="mr-2 h-4 w-4" />
                       <span>Sair</span>

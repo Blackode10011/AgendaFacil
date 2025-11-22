@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "feed1",
+      "description": "Students visiting a museum and looking at exhibits",
+      "imageUrl": "https://images.unsplash.com/photo-1706042555112-4ae1b484a742?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzdHVkZW50cyUyMG11c2V1bXxlbnwwfHx8fDE3NjM4MjAzMDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "students museum"
+    },
+    {
+      "id": "feed2",
+      "description": "A group of children listening to a guide in a park",
+      "imageUrl": "https://images.unsplash.com/photo-1609828352150-34988b1685ea?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Y2hpbGRyZW4lMjBwYXJrfGVufDB8fHx8MTc2Mzc2NjQ2OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "children park"
+    },
+    {
+      "id": "feed3",
+      "description": "A teacher explaining something to a group of students outdoors",
+      "imageUrl": "https://images.unsplash.com/photo-1676034524022-031bb8959e93?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx0ZWFjaGVyJTIwc3R1ZGVudHN8ZW58MHx8fHwxNzYzODIwMzAxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "teacher students"
+    },
+    {
+      "id": "feed4",
+      "description": "A modern building facade, representing a place of visit",
+      "imageUrl": "https://images.unsplash.com/photo-1574848296471-28f79a036f79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBidWlsZGluZ3xlbnwwfHx8fDE3NjM3ODY1MDl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "modern building"
+    },
+    {
+      "id": "feed5",
+      "description": "Children looking at a science experiment",
+      "imageUrl": "https://images.unsplash.com/photo-1554475901-4538ddfbccc2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzY2llbmNlJTIwZXhwZXJpbWVudHxlbnwwfHx8fDE3NjM3NTAwMjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "science experiment"
+    },
+    {
+      "id": "feed6",
+      "description": "A library interior with many books",
+      "imageUrl": "https://images.unsplash.com/photo-1683178861337-ca70ef8c0db3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxsaWJyYXJ5JTIwYm9va3N8ZW58MHx8fHwxNzYzNzg3NTI1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "library books"
+    }
+  ]
 }

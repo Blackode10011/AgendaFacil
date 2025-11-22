@@ -3,22 +3,31 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, Landmark, LogOut, User as UserIcon } from 'lucide-react';
+import { Menu, Landmark, LogOut, User as UserIcon, Settings, Newspaper, CalendarPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useAuth, useUser } from '@/firebase';
-import { getAuth } from 'firebase/auth';
+import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { getAuth, signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { doc } from 'firebase/firestore';
 
 export function SiteHeader() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [user, firestore]);
+
+  const { data: userData } = useDoc(userDocRef);
 
   const handleSignOut = async () => {
     if (auth) {
-      await auth.signOut();
+      await signOut(auth);
       router.push('/');
     }
   };
@@ -31,6 +40,8 @@ export function SiteHeader() {
     }
     return name.substring(0, 2).toUpperCase();
   };
+
+  const isAdmin = userData?.isAdmin === true;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -49,12 +60,12 @@ export function SiteHeader() {
             >
               Home
             </Link>
-            {user && (
+            {isAdmin && (
                  <Link
                  href="/admin"
-                 className="text-foreground/60 transition-colors hover:text-foreground/80"
+                 className="text-foreground/60 transition-colors hover:text-foreground/80 font-semibold text-primary"
                >
-                 Admin
+                 Painel do Admin
                </Link>
             )}
           </nav>
@@ -80,7 +91,7 @@ export function SiteHeader() {
                   <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
                     <div className="flex flex-col gap-4">
                       <Link href="/" className="text-foreground">Home</Link>
-                      {user && <Link href="/admin" className="text-foreground/60">Admin</Link>}
+                      {isAdmin && <Link href="/admin" className="font-semibold text-primary">Painel do Admin</Link>}
                     </div>
                   </div>
                 </SheetContent>
@@ -109,6 +120,24 @@ export function SiteHeader() {
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    {isAdmin && (
+                        <>
+                            <DropdownMenuLabel>Rotinas do Admin</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => router.push('/admin')}>
+                                <Settings className="mr-2 h-4 w-4" />
+                                <span>Manipulação de Rotinas</span>
+                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => router.push('/admin/feed')}>
+                                <Newspaper className="mr-2 h-4 w-4" />
+                                <span>Gerenciar Feed</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.push('/admin/events')}>
+                                <CalendarPlus className="mr-2 h-4 w-4" />
+                                <span>Manipulação de Eventos</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
+                    )}
                     <DropdownMenuItem onClick={handleSignOut}>
                       <LogOut className="mr-2 h-4 w-4" />
                       <span>Sair</span>

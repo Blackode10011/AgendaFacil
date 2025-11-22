@@ -1,9 +1,19 @@
+
+"use client";
+
 import { SiteHeader } from '@/components/site-header';
 import { VisitCalendar } from '@/components/visit-calendar';
 import { HistoricalSchedule } from '@/components/historical-schedule';
 import { VisitFeed } from '@/components/visit-feed';
+import { useEffect, useState } from 'react';
 
 export default function Home() {
+  const [year, setYear] = useState(new Date().getFullYear());
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       <SiteHeader />
@@ -26,7 +36,7 @@ export default function Home() {
       <footer className="py-6 md:px-8 md:py-0 border-t">
         <div className="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
           <p className="text-balance text-center text-sm leading-loose text-muted-foreground md:text-left">
-            © {new Date().getFullYear()} VisitView. Todos os direitos reservados.
+            © {year} VisitView. Todos os direitos reservados.
           </p>
         </div>
       </footer>

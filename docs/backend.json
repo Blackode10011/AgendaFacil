@@ -19,6 +19,19 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "phone": {
+          "type": "string",
+          "description": "The user's phone number."
+        },
+        "address": {
+          "type": "string",
+          "description": "The user's address."
+        },
+        "role": {
+            "type": "string",
+            "description": "The role of the user, determining their privileges.",
+            "enum": ["user", "aux-admin", "manager", "admin"]
+        },
         "isAdmin": {
           "type": "boolean",
           "description": "Flag indicating whether the user is an administrator."
@@ -44,7 +57,8 @@
         "id",
         "userName",
         "email",
-        "isAdmin"
+        "isAdmin",
+        "role"
       ]
     },
     "Appointment": {
